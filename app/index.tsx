@@ -50,8 +50,11 @@ export default function TaskManagerScreen() {
     () => filterTasks(tasks, query, status),
     [tasks, query, status]
   );
+
   const total = tasks.length;
   const completed = tasks.filter((task) => task.completed).length;
+  const pending = total - completed;
+  const progressPercent = total > 0 ? Math.round((completed / total) * 100) : 0;
 
   function toggleTask(id: string) {
     setTasks((previous) =>
@@ -111,114 +114,165 @@ export default function TaskManagerScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.listContainer}
         ListHeaderComponent={
-          <>
-            <View style={styles.eyebrowRow}>
-              <Text style={styles.eyebrow}>LABORATORIO · REACT NATIVE</Text>
+          <View style={styles.headerBlock}>
+            {/* Encabezado superior */}
+            <View style={styles.topBar}>
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>WORKSPACE · EXPO</Text>
+              </View>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push('/guia')}
-                style={styles.helpButton}
+                style={styles.guidePill}
               >
-                <Text style={styles.helpText}>Guía ↗</Text>
+                <Text style={styles.guidePillText}>Guía ↗</Text>
               </Pressable>
             </View>
-            <Text style={styles.heading}>Gestor de tareas</Text>
+
+            <Text style={styles.title}>Mis tareas</Text>
             <Text style={styles.subtitle}>
-              Proyecto de clase para diagnosticar errores reales.
+              Organizá pendientes y probá la sincronización con la API.
             </Text>
 
-            <View style={styles.statsRow}>
-              <View style={[styles.stat, styles.statDark]}>
-                <Text style={styles.statLabelLight}>TAREAS</Text>
-                <Text style={styles.statNumberLight}>{total}</Text>
+            {/* Resumen + barra de avance */}
+            <View style={styles.summaryCard}>
+              <View style={styles.metricsRow}>
+                <View style={styles.metricBox}>
+                  <Text style={styles.metricValue}>{total}</Text>
+                  <Text style={styles.metricLabel}>Total</Text>
+                </View>
+                <View style={styles.metricDivider} />
+                <View style={styles.metricBox}>
+                  <Text style={[styles.metricValue, styles.accentText]}>
+                    {completed}
+                  </Text>
+                  <Text style={styles.metricLabel}>Hechas</Text>
+                </View>
+                <View style={styles.metricDivider} />
+                <View style={styles.metricBox}>
+                  <Text style={styles.metricValue}>{pending}</Text>
+                  <Text style={styles.metricLabel}>Pendientes</Text>
+                </View>
               </View>
-              <View style={styles.stat}>
-                <Text style={styles.statLabel}>COMPLETADAS</Text>
-                <Text style={styles.statNumber}>{completed}</Text>
+
+              <View style={styles.progressHeader}>
+                <Text style={styles.progressTitle}>Progreso general</Text>
+                <Text style={styles.progressPercent}>{progressPercent}%</Text>
               </View>
-              <View style={styles.stat}>
-                <Text style={styles.statLabel}>PENDIENTES</Text>
-                <Text style={styles.statNumber}>{total - completed}</Text>
+              <View style={styles.progressTrack}>
+                <View
+                  style={[
+                    styles.progressFill,
+                    { width: `${progressPercent}%` },
+                  ]}
+                />
               </View>
             </View>
 
-            <Text style={styles.label}>NUEVA TAREA</Text>
-            <View style={styles.addRow}>
+            {/* Alta rápida de tarea */}
+            <View style={styles.composerCard}>
+              <Text style={styles.cardLabel}>AGREGAR TAREA</Text>
+              <View style={styles.composerRow}>
+                <TextInput
+                  testID="new-task-input"
+                  accessibilityLabel="Nombre de la nueva tarea"
+                  placeholder="Ej.: Revisar documentación"
+                  placeholderTextColor="#94A3B8"
+                  value={newTitle}
+                  onChangeText={setNewTitle}
+                  editable={!submitting}
+                  returnKeyType="done"
+                  onSubmitEditing={() => void addTask()}
+                  style={styles.input}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  testID="add-task-button"
+                  disabled={submitting}
+                  style={[
+                    styles.primaryButton,
+                    submitting && styles.buttonDisabled,
+                  ]}
+                  onPress={() => void addTask()}
+                >
+                  <Text style={styles.primaryButtonText}>
+                    {submitting ? 'Guardando...' : 'Agregar'}
+                  </Text>
+                </Pressable>
+              </View>
+              {feedback ? <Text style={styles.feedback}>{feedback}</Text> : null}
+            </View>
+
+            {/* Búsqueda, filtros y utilidades */}
+            <View style={styles.controlsCard}>
+              <Text style={styles.cardLabel}>FILTROS Y BÚSQUEDA</Text>
               <TextInput
-                testID="new-task-input"
-                accessibilityLabel="Nombre de la nueva tarea"
-                placeholder="Ej.: Revisar documentación"
-                placeholderTextColor="#95A0B3"
-                value={newTitle}
-                onChangeText={setNewTitle}
-                editable={!submitting}
-                returnKeyType="done"
-                onSubmitEditing={() => void addTask()}
-                style={styles.addInput}
+                testID="search-input"
+                accessibilityLabel="Buscar tareas"
+                placeholder="Buscar por nombre..."
+                placeholderTextColor="#94A3B8"
+                value={query}
+                onChangeText={setQuery}
+                returnKeyType="search"
+                onSubmitEditing={() => Keyboard.dismiss()}
+                style={[styles.input, styles.searchSpacing]}
               />
-              <Pressable
-                accessibilityRole="button"
-                testID="add-task-button"
-                disabled={submitting}
-                style={[styles.addButton, submitting && styles.addButtonDisabled]}
-                onPress={() => void addTask()}
-              >
-                <Text style={styles.addButtonText}>
-                  {submitting ? 'Guardando...' : 'Agregar'}
-                </Text>
-              </Pressable>
-            </View>
-            {feedback ? <Text style={styles.feedback}>{feedback}</Text> : null}
 
-            <Text style={[styles.label, styles.sectionHeading]}>MIS TAREAS</Text>
-            <TextInput
-              testID="search-input"
-              accessibilityLabel="Buscar tareas"
-              placeholder="Buscar por nombre..."
-              placeholderTextColor="#95A0B3"
-              value={query}
-              onChangeText={setQuery}
-              returnKeyType="search"
-              onSubmitEditing={() => Keyboard.dismiss()}
-              style={styles.searchInput}
-            />
-            <StatusTabs current={status} onChange={setStatus} />
+              <StatusTabs current={status} onChange={setStatus} />
 
-            <View style={styles.actions}>
-              <Pressable
-                accessibilityRole="button"
-                style={styles.retryButton}
-                onPress={() => void loadTasks()}
-              >
-                <Text style={styles.retryLabel}>↻ Recargar datos</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                testID="simulate-error-button"
-                style={styles.simulateButton}
-                onPress={() => void loadTasks(true)}
-              >
-                <Text style={styles.simulateLabel}>⚠ Simular error API</Text>
-              </Pressable>
+              <View style={styles.toolbar}>
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.secondaryButton}
+                  onPress={() => void loadTasks()}
+                >
+                  <Text style={styles.secondaryButtonText}>
+                    ↻ Recargar datos
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  testID="simulate-error-button"
+                  style={styles.warningButton}
+                  onPress={() => void loadTasks(true)}
+                >
+                  <Text style={styles.warningButtonText}>
+                    ⚠ Simular error API
+                  </Text>
+                </Pressable>
+              </View>
             </View>
+
             {error ? (
-              <Text accessibilityRole="alert" style={styles.error}>
+              <Text accessibilityRole="alert" style={styles.errorBox}>
                 {error}
               </Text>
             ) : null}
+
             {loading ? (
-              <View style={styles.loading}>
-                <ActivityIndicator color="#147D73" size="large" />
-                <Text style={styles.loadingLabel}>Consultando tareas…</Text>
+              <View style={styles.loadingBox}>
+                <ActivityIndicator color="#2563EB" size="large" />
+                <Text style={styles.loadingText}>Consultando tareas…</Text>
               </View>
-            ) : null}
-          </>
+            ) : (
+              <View style={styles.listHeadingRow}>
+                <Text style={styles.listHeading}>Listado</Text>
+                <Text style={styles.listCount}>
+                  {visibleTasks.length}{' '}
+                  {visibleTasks.length === 1 ? 'resultado' : 'resultados'}
+                </Text>
+              </View>
+            )}
+          </View>
         }
         ListEmptyComponent={
           !loading ? (
-            <Text style={styles.empty}>
-              No hay tareas para mostrar con estos filtros.
-            </Text>
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyTitle}>Sin tareas por acá</Text>
+              <Text style={styles.emptySubtitle}>
+                No hay tareas para mostrar con estos filtros.
+              </Text>
+            </View>
           ) : null
         }
         ListFooterComponent={
@@ -232,166 +286,277 @@ export default function TaskManagerScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F5F7FB' },
+  screen: {
+    flex: 1,
+    backgroundColor: '#F4F6FA',
+  },
   listContainer: {
-    paddingHorizontal: 19,
-    paddingTop: 18,
-    paddingBottom: 55,
+    paddingHorizontal: 18,
+    paddingTop: 16,
+    paddingBottom: 56,
     flexGrow: 1,
   },
-  eyebrowRow: {
+  headerBlock: {
+    gap: 14,
+  },
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  eyebrow: {
+  badge: {
+    backgroundColor: '#DBEAFE',
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+  },
+  badgeText: {
     fontSize: 10,
-    letterSpacing: 1.5,
-    fontWeight: '900',
-    color: '#168879',
+    fontWeight: '800',
+    letterSpacing: 1,
+    color: '#1D4ED8',
   },
-  helpButton: {
-    backgroundColor: '#E5EFEC',
-    paddingVertical: 8,
-    paddingHorizontal: 11,
-    borderRadius: 9,
+  guidePill: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 999,
   },
-  helpText: { fontWeight: '800', color: '#187A71', fontSize: 12 },
-  heading: {
-    fontSize: 30,
+  guidePillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#334155',
+  },
+  title: {
+    fontSize: 32,
     fontWeight: '900',
-    color: '#172743',
-    marginTop: 12,
+    color: '#0F172A',
+    letterSpacing: -0.6,
   },
   subtitle: {
-    color: '#75829A',
-    fontSize: 13,
-    marginTop: 7,
-    marginBottom: 21,
+    fontSize: 14,
     lineHeight: 20,
+    color: '#64748B',
+    marginTop: -8,
   },
-  statsRow: { flexDirection: 'row', gap: 8, marginBottom: 24 },
-  stat: {
+  summaryCard: {
     backgroundColor: '#FFFFFF',
-    padding: 12,
-    borderRadius: 15,
-    flex: 1,
-    borderColor: '#E7EBF3',
+    borderRadius: 18,
+    padding: 16,
     borderWidth: 1,
+    borderColor: '#E5EAF2',
   },
-  statDark: { backgroundColor: '#192C4D', borderColor: '#192C4D' },
-  statLabel: {
-    fontWeight: '800',
-    color: '#8390A5',
-    fontSize: 9,
-    letterSpacing: 0.35,
+  metricsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
   },
-  statLabelLight: {
-    fontWeight: '800',
-    color: '#B3C4DD',
-    fontSize: 9,
-    letterSpacing: 0.35,
+  metricBox: {
+    flex: 1,
+    alignItems: 'center',
   },
-  statNumber: {
-    marginTop: 8,
-    color: '#1B3150',
+  metricDivider: {
+    width: 1,
+    height: 32,
+    backgroundColor: '#E2E8F0',
+  },
+  metricValue: {
+    fontSize: 24,
     fontWeight: '900',
-    fontSize: 25,
+    color: '#0F172A',
   },
-  statNumberLight: {
-    marginTop: 8,
-    color: '#FFFFFF',
-    fontWeight: '900',
-    fontSize: 25,
+  accentText: {
+    color: '#2563EB',
   },
-  label: {
+  metricLabel: {
     fontSize: 11,
-    color: '#384E6D',
-    fontWeight: '900',
-    letterSpacing: 1.1,
+    fontWeight: '700',
+    color: '#64748B',
+    marginTop: 2,
+  },
+  progressHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  progressTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  progressPercent: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#2563EB',
+  },
+  progressTrack: {
+    height: 7,
+    backgroundColor: '#E2E8F0',
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: '#2563EB',
+    borderRadius: 999,
+  },
+  composerCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#E5EAF2',
+  },
+  controlsCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#E5EAF2',
+  },
+  cardLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.9,
+    color: '#475569',
     marginBottom: 10,
   },
-  sectionHeading: { marginTop: 12 },
-  addRow: { flexDirection: 'row', gap: 8, marginBottom: 7 },
-  addInput: {
+  composerRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  input: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: '#E0E6F0',
+    borderColor: '#CBD5E1',
     borderRadius: 12,
-    paddingHorizontal: 12,
+    paddingHorizontal: 13,
     paddingVertical: 11,
-    color: '#1D3151',
-    fontSize: 13,
+    fontSize: 14,
+    color: '#0F172A',
     minWidth: 0,
   },
-  addButton: {
-    backgroundColor: '#147D73',
-    paddingHorizontal: 13,
+  searchSpacing: {
+    flex: undefined,
+    marginBottom: 12,
+  },
+  primaryButton: {
+    backgroundColor: '#2563EB',
     borderRadius: 12,
+    paddingHorizontal: 16,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  addButtonDisabled: { opacity: 0.6 },
-  addButtonText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
-  feedback: { color: '#147D73', fontSize: 12, marginBottom: 8 },
-  searchInput: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E0E6F0',
-    borderRadius: 12,
-    paddingHorizontal: 13,
-    paddingVertical: 13,
-    color: '#1D3151',
+  buttonDisabled: {
+    opacity: 0.6,
+  },
+  primaryButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '800',
     fontSize: 13,
-    marginBottom: 12,
   },
-  actions: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 7,
-    marginBottom: 13,
-  },
-  retryButton: {
-    paddingVertical: 11,
-    paddingHorizontal: 11,
-    backgroundColor: '#E5F2EF',
-    borderRadius: 10,
-    flex: 1,
-    alignItems: 'center',
-  },
-  retryLabel: { fontSize: 11, color: '#18776D', fontWeight: '800' },
-  simulateButton: {
-    paddingVertical: 11,
-    paddingHorizontal: 10,
-    backgroundColor: '#FDEBEB',
-    borderRadius: 10,
-    flex: 1,
-    alignItems: 'center',
-  },
-  simulateLabel: { fontSize: 11, color: '#B84F4F', fontWeight: '800' },
-  error: {
-    color: '#A53D49',
-    backgroundColor: '#FFF0F0',
-    padding: 11,
-    borderRadius: 10,
-    fontWeight: '700',
-    marginBottom: 10,
+  feedback: {
+    marginTop: 8,
     fontSize: 12,
+    fontWeight: '600',
+    color: '#1D4ED8',
   },
-  loading: { alignItems: 'center', paddingTop: 24, paddingBottom: 18, gap: 10 },
-  loadingLabel: { color: '#75829A', fontSize: 12 },
-  empty: {
-    marginTop: 30,
-    textAlign: 'center',
-    color: '#8490A5',
-    lineHeight: 20,
+  toolbar: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 12,
+  },
+  secondaryButton: {
+    flex: 1,
+    backgroundColor: '#EFF6FF',
+    borderRadius: 11,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+  },
+  secondaryButtonText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#1D4ED8',
+  },
+  warningButton: {
+    flex: 1,
+    backgroundColor: '#FEF2F2',
+    borderRadius: 11,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+  },
+  warningButtonText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#B91C1C',
+  },
+  errorBox: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    color: '#991B1B',
+    padding: 12,
+    borderRadius: 12,
     fontSize: 13,
+    fontWeight: '700',
+  },
+  loadingBox: {
+    alignItems: 'center',
+    paddingVertical: 28,
+    gap: 10,
+  },
+  loadingText: {
+    fontSize: 13,
+    color: '#64748B',
+    fontWeight: '600',
+  },
+  listHeadingRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    marginTop: 4,
+    marginBottom: -4,
+  },
+  listHeading: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  listCount: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#64748B',
+  },
+  emptyCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 24,
+    marginTop: 14,
+    borderWidth: 1,
+    borderColor: '#E5EAF2',
+    alignItems: 'center',
+    gap: 4,
+  },
+  emptyTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#1E293B',
+  },
+  emptySubtitle: {
+    fontSize: 13,
+    color: '#64748B',
+    textAlign: 'center',
   },
   footer: {
     textAlign: 'center',
-    color: '#A4AFC1',
-    fontSize: 10,
-    paddingTop: 30,
+    color: '#94A3B8',
+    fontSize: 11,
+    paddingTop: 28,
   },
 });
